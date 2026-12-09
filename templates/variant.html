@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% from "tables.html" import references %}
+{% block title %}{{ variant.variant_hgvs }}{% endblock %}
+{% block content %}
+<a class="back-link" href="{{ url_for('index', hgvs=variant.variant_hgvs, _anchor='results') }}">← View matching search results</a>
+<section class="page-intro variant-intro">
+  <h1 class="mono">{{ variant.variant_hgvs }}</h1>
+  <p><a href="{{ url_for('gene_detail', symbol=variant.gene_symbol) }}">{{ variant.gene_symbol }}</a> <span aria-hidden="true">·</span> {{ variant.clinvar_germline_classification }}</p>
+  {{ references(variant.clinvar_accession, variant.ensembl_variant_id) }}
+</section>
+<dl class="metric-strip compact" aria-label="Selected variant counts">
+  <div><dt>Patients with this finding</dt><dd>{{ variant.patient_count }}</dd></div>
+  <div><dt>Rank in {{ variant.gene_symbol }}</dt><dd>{{ variant.variant_rank or '—' }}</dd></div>
+</dl>
+<section class="card results-card">
+  <div class="section-header">
+    <div><h2>Top variants in {{ variant.gene_symbol }}</h2><p>Ranked by distinct patients with a recorded finding.</p></div>
+  </div>
+  {% if top %}
+    <div class="table-scroll" tabindex="0" role="region" aria-label="Variant ranking">
+      <table class="ranking">
+        <thead><tr><th scope="col">Rank</th><th scope="col">HGVS variant</th><th scope="col">Patients</th></tr></thead>
+        <tbody>
+          {% for row in top %}
+          <tr{% if row.variant_id == variant.variant_id %} class="selected-row"{% endif %}>
+            <td>{{ row.variant_rank }}</td>
+            <td><a class="mono" href="{{ url_for('variant_detail', variant_id=row.variant_id) }}">{{ row.variant_hgvs }}</a></td>
+            <td>{{ row.patient_count }}</td>
+          </tr>
+          {% endfor %}
+          {% if variant.variant_rank and variant.variant_rank > 10 %}
+          <tr class="selected-row">
+            <td>{{ variant.variant_rank }}</td>
+            <td><span class="mono">{{ variant.variant_hgvs }}</span> <span class="cell-note">Selected variant</span></td>
+            <td>{{ variant.patient_count }}</td>
+          </tr>
+          {% endif %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p class="results-message">No patient findings have been recorded for this gene.</p>
+  {% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block title %}{{ gene.gene_symbol }} statistics{% endblock %}
+{% block content %}
+<a class="back-link" href="{{ url_for('index', gene=gene.gene_symbol, _anchor='results') }}">← View {{ gene.gene_symbol }} search results</a>
+<section class="page-intro">
+  <h1>{{ gene.gene_symbol }}</h1>
+  <p>{{ gene.gene_name }}</p>
+</section>
+
+{% if selected_panel %}
+  <div class="detail-heading">
+    <h2>{{ selected_panel.panel_name }}</h2>
+    {% if panels | length > 1 %}
+      <form method="get" class="panel-picker">
+        <label for="panel" class="sr-only">Test panel</label>
+        <select id="panel" name="panel">
+          {% for panel in panels %}
+            <option value="{{ panel.panel_code }}"{% if selected_panel.panel_code == panel.panel_code %} selected{% endif %}>{{ panel.panel_name }}</option>
+          {% endfor %}
+        </select>
+        <button class="button button-secondary">Change panel</button>
+      </form>
+    {% endif %}
+  </div>
+  <dl class="metric-strip compact" aria-label="Panel outcomes">
+    <div><dt>Patients tested</dt><dd>{{ outcomes.tested_patients }}</dd></div>
+    <div><dt>Family variant not detected</dt><dd>{{ outcomes.family_negative }}</dd></div>
+    <div><dt>No reportable panel variant</dt><dd>{{ outcomes.panel_negative }}</dd></div>
+  </dl>
+  <section class="card chart-card" aria-labelledby="chart-heading" data-chart>
+    <div class="section-header">
+      <div>
+        <h2 id="chart-heading">Patients with findings by gene</h2>
+        <p data-series-description>Pathogenic or likely pathogenic findings</p>
+      </div>
+      <label class="check-label" hidden data-chart-toggle>
+        <input type="checkbox"> Show uncertain findings
+      </label>
+    </div>
+    {# Native meters render on first load. JavaScript can switch to uncertain findings. #}
+    <ul class="bar-chart" aria-label="Distinct patient counts by gene">
+      {% for row in genes %}
+      <li class="{% if row.gene_symbol == gene.gene_symbol %}selected-gene{% endif %}">
+        <a href="{{ url_for('gene_detail', symbol=row.gene_symbol, panel=selected_panel.panel_code) }}">{{ row.gene_symbol }}</a>
+        <meter aria-label="{{ row.gene_symbol }} patient count" min="0" max="{{ max_count }}"
+               value="{{ row.pathogenic_or_likely_pathogenic_patients }}"
+               data-confirmed="{{ row.pathogenic_or_likely_pathogenic_patients }}"
+               data-uncertain="{{ row.uncertain_significance_patients }}"></meter>
+        <span class="bar-value">{{ row.pathogenic_or_likely_pathogenic_patients }}</span>
+      </li>
+      {% endfor %}
+    </ul>
+    <p class="chart-note">Each patient counts once per gene. These counts describe the fictional dataset.</p>
+  </section>
+{% else %}
+  <p class="notice">This gene has no assigned test panel in the database.</p>
+{% endif %}
+{% endblock %}

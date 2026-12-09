@@ -1,0 +1,73 @@
+{# Shared result table and external links keep both family and search pages consistent. #}
+{% macro references(clinvar, ensembl) %}
+  <span class="reference-links">
+    {% if clinvar %}
+      <a href="https://www.ncbi.nlm.nih.gov/clinvar/variation/{{ clinvar | urlencode }}/" target="_blank" rel="noopener noreferrer">ClinVar <span aria-hidden="true">↗</span></a>
+    {% endif %}
+    {% if ensembl %}
+      <a href="https://www.ensembl.org/Homo_sapiens/Variation/Explore?v={{ ensembl | urlencode }}" target="_blank" rel="noopener noreferrer">Ensembl <span aria-hidden="true">↗</span></a>
+    {% endif %}
+    {% if not clinvar and not ensembl %}<span class="muted">—</span>{% endif %}
+  </span>
+{% endmacro %}
+
+{% macro findings_table(rows, show_family=true) %}
+<div class="table-scroll" tabindex="0" role="region" aria-label="Patient and variant results">
+  <table class="findings">
+    <thead>
+      <tr>
+        <th scope="col">Patient</th>
+        <th scope="col">Birth date</th>
+        {% if show_family %}<th scope="col">Family ID</th>{% endif %}
+        <th scope="col">Gene</th>
+        <th scope="col">HGVS variant</th>
+        <th scope="col">Outcome</th>
+        <th scope="col">Panel</th>
+        <th scope="col">References</th>
+        <th scope="col">Sample storage</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for row in rows %}
+      <tr>
+        <td>
+          <strong>{{ row.first_name }} {{ row.last_name }}</strong>
+          <span class="cell-note">Patient {{ row.patient_id }}</span>
+        </td>
+        <td class="nowrap">{{ row.birth_date | display_date }}</td>
+        {% if show_family %}
+          <td><a href="{{ url_for('family_detail', family_id=row.family_id) }}">{{ row.family_id }}</a></td>
+        {% endif %}
+        <td>
+          {% if row.display_gene %}
+            <a class="gene-label" href="{{ url_for('gene_detail', symbol=row.display_gene, panel=row.requested_panel_code) }}">{{ row.display_gene }}</a>
+          {% else %}—{% endif %}
+        </td>
+        <td>
+          {% if row.display_variant_id %}
+            <a class="mono" href="{{ url_for('variant_detail', variant_id=row.display_variant_id) }}">{{ row.display_hgvs }}</a>
+            {% if not row.variant_id %}<span class="cell-note">Tested target</span>{% endif %}
+          {% else %}—{% endif %}
+        </td>
+        <td>
+          <span class="status {% if row.outcome == 'variant_detected' %}status-found{% else %}status-neutral{% endif %}">{{ row.outcome_label }}</span>
+          {% if row.clinvar_germline_classification %}
+            <span class="cell-note">{{ row.clinvar_germline_classification }}</span>
+          {% endif %}
+        </td>
+        <td>{{ row.requested_panel_code or '—' }}</td>
+        <td>{{ references(row.clinvar_accession, row.ensembl_variant_id) }}</td>
+        <td>
+          {% if row.sample_id %}
+            <a class="button button-small" href="{{ url_for('export_storage', sample_id=row.sample_id) }}" aria-label="Export storage location for sample {{ row.sample_id }}">
+              <span aria-hidden="true">↓</span> CSV
+            </a>
+            <span class="cell-note">Sample {{ row.sample_id }}</span>
+          {% else %}—{% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endmacro %}

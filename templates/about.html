@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}About{% endblock %}
+{% block content %}
+<section class="page-intro"><h1>About MolGen</h1></section>
+<article class="card prose">
+  <h2>Database purpose</h2>
+  <p>MolGen is a classroom search interface for fictional molecular genetics laboratory records. It connects patient and family test results to variant references and sample storage records.</p>
+  <h2>Data and counts</h2>
+  <p>Patient records, families, and storage locations are synthetic. Variant reference identifiers lead to the public ClinVar and Ensembl records. Charts and rankings count distinct patients in the demo cohort.</p>
+  <h2>Test panels</h2>
+  <p>The dataset includes Lynch syndrome (HNPCC), BRCA-associated breast and ovarian cancer, familial adenomatous polyposis, PTEN hamartoma tumor syndrome, Li-Fraumeni syndrome, and juvenile polyposis syndrome.</p>
+</article>
+{% endblock %}

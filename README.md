@@ -1,0 +1,76 @@
+# MolGen Mutation Search Tool
+
+MolGen is a local Flask app for the fictional MySQL database genetics_lab_demo_v2. It supports gene and HGVS search, family test results, panel statistics, variant rankings, and sample-location CSV downloads.
+
+## Set up on Windows in VS Code
+
+### 1. Open the project and check your tools
+
+Open the molgen-flask folder in VS Code with **File → Open Folder**. Open **Terminal → New Terminal** and use PowerShell. You'll need Python 3.11 or newer, MySQL Server 8.0, and a local MySQL account. MySQL Workbench is useful for database setup. The Microsoft Python extension in VS Code helps with navigation and debugging.
+
+Run `python --version` to check Python. If Windows recognizes `py` instead, use `py -3 -m venv .venv` in the next step.
+
+### 2. Install the Python packages
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+Copy-Item .env.example .env
+```
+
+Run the copy command on your first setup. The examples call the virtual environment's Python directly, so PowerShell activation is optional. In VS Code, **Python: Select Interpreter** lets you select `.venv\Scripts\python.exe`.
+
+### 3. Connect to your existing demo database
+
+If you already ran the revised rebuild SQL in Workbench, use the existing database. For a fresh MySQL server, run `database/02_rebuild_genetics_lab_demo_v2.sql` in Workbench with **Query → Stop Script Execution On Errors** enabled. The bundled SQL creates the demo schema on a server where it is absent.
+
+The app uses read-only SQL. To give it a separate local reader, run the following in Workbench as an administrator. Choose your own MySQL password before running it.
+
+```sql
+CREATE USER 'molgen_app'@'127.0.0.1' IDENTIFIED BY 'replace-this-with-your-own-password';
+GRANT SELECT ON genetics_lab_demo_v2.* TO 'molgen_app'@'127.0.0.1';
+```
+
+Open `.env` and set `DB_USER` and `DB_PASSWORD` to the MySQL account details. Use quotes around the value if your password contains spaces or `#`. The defaults use `127.0.0.1:3306` and `genetics_lab_demo_v2`.
+
+```powershell
+.\.venv\Scripts\python.exe -m flask --app app check-db
+```
+
+The supplied dataset reports 243 patients, 55 families, 39 variants, and 6 panels. If the check fails, verify that the MySQL server is running, that the SQL was imported, and that the connection details match your local account.
+
+### 4. Set the website password and start Flask
+
+```powershell
+.\.venv\Scripts\python.exe -m flask --app app setup-login
+.\.venv\Scripts\python.exe -m flask --app app run --host 127.0.0.1 --port 5000
+```
+
+The first command prompts for a **site password** and stores a password hash and a session key in `.env`. The website and MySQL passwords are separate. The supplied `.gitignore` excludes local configuration and the Python environment.
+
+Open [http://127.0.0.1:5000](http://127.0.0.1:5000) and sign in with the site password. Press **Ctrl+C** in the terminal when you're done. If port 5000 is in use, use `--port 5001` and open port 5001 in the browser.
+
+The supplied run command binds the app to this computer using Flask's local development server and HTTP. A hospital deployment would require its own private hosting, HTTPS, individual accounts and permissions, and encrypted database storage and backups.
+
+## Try these features
+
+| Try | What you'll see |
+|---|---|
+| Gene `BRCA1` and coding position `c.69` | Findings for the `c.68_69del` deletion spanning position 69 |
+| Full HGVS `NM_007294.4:c.68_69del` | Findings for that transcript and variant |
+| Family ID `1` | The family's detected and negative test results |
+| **View HNPCC statistics** | Distinct-patient counts by gene and panel outcomes |
+| `MLH1` variant `NM_000249.4:c.1989+1G>A` | The selected variant's rank, including when it falls below the top ten |
+| **CSV** beside a result | The sample ID, freezer, rack, box, and position for the exact sample |
+
+Search result links can be copied and opened after signing in. In a signed-in browser, try [the JSON endpoint](http://127.0.0.1:5000/api/v1/search?gene=BRCA1&position=c.69) or change the query to `family_id=1` or `hgvs=NM_007294.4%3Ac.68_69del`. The API also supports `filter_family`, `sort` (`coding`, `patient`, `family`, or `sample`), and `order` (`asc` or `desc`).
+
+## Follow the code
+
+- `app.py` connects URLs to page functions and handles login, sessions, API responses, and downloads.
+- `database.py` opens the database connection and holds the parameterized MySQL queries. The website reads the views supplied with the demo schema.
+- `search.py` validates the search fields and derives numeric coding positions from the HGVS text. It sorts and filters the rows for both the HTML results and the API.
+- `templates/` contains the Jinja HTML. The templates render the rows supplied by Flask and share the result table across pages.
+- `static/style.css` handles layout and styling. `static/site.js` copies search links and switches the chart between confirmed and uncertain findings when both are available.
+
+[Flask quickstart](https://flask.palletsprojects.com/en/stable/quickstart/) · [Python environments in VS Code](https://code.visualstudio.com/docs/python/environments)

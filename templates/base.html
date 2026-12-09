@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>{% block title %}Mutation search{% endblock %} · MolGen</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <script src="{{ url_for('static', filename='site.js') }}" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="shell header-inner">
+      <a class="brand" href="{{ url_for('index') }}">
+        <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+        <span>MolGen<span class="brand-caption">Mutation Search Tool</span></span>
+      </a>
+      {% if session.get('signed_in') %}
+      <nav class="main-nav" aria-label="Main navigation">
+        <a href="{{ url_for('index') }}"{% if request.endpoint == "index" %} aria-current="page"{% endif %}>Search</a>
+        <a href="{{ url_for('help_page') }}"{% if request.endpoint == "help_page" %} aria-current="page"{% endif %}>Help</a>
+        <a href="{{ url_for('about') }}"{% if request.endpoint == "about" %} aria-current="page"{% endif %}>About</a>
+      </nav>
+      <form method="post" action="{{ url_for('logout') }}" class="logout">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit" class="header-button">Sign out</button>
+      </form>
+      {% endif %}
+    </div>
+  </header>
+  <main class="shell main" id="main">
+    {% block content %}{% endblock %}
+  </main>
+  <footer class="site-footer">
+    <div class="shell footer-inner">
+      <span>MolGen <span aria-hidden="true">·</span> Fictional training data</span>
+      {% if session.get('signed_in') %}<a href="{{ url_for('contact') }}">Contact</a>{% endif %}
+    </div>
+  </footer>
+</body>
+</html>
