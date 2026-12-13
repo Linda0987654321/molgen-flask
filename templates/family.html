@@ -3,17 +3,18 @@
 {% block title %}Family {{ family.family_id }}{% endblock %}
 {% block content %}
 <a class="back-link" href="{{ url_for('index', family_id=family.family_id, _anchor='results') }}">← Back to search</a>
-<section class="page-intro">
+<section class="page-intro family-intro">
   <h1>Family {{ family.family_id }}</h1>
   {% if family.variant_id %}
-    <p>Known family variant <a class="mono" href="{{ url_for('variant_detail', variant_id=family.variant_id) }}">{{ family.variant_hgvs }}</a></p>
+    <p><span>Known family variant</span> <a class="mono" href="{{ url_for('variant_detail', variant_id=family.variant_id) }}">{{ family.variant_hgvs }}</a></p>
   {% else %}
     <p>Results from analyses linked to this family.</p>
   {% endif %}
 </section>
 <section class="card results-card">
   <div class="section-header">
-    <div><h2>Family test results</h2><p>{{ rows | length }} {{ 'record' if rows | length == 1 else 'records' }}</p></div>
+    <div><h2>Family test results</h2><p aria-live="polite" data-row-count>{{ rows | length }} {{ 'record' if rows | length == 1 else 'records' }}</p></div>
+    {% if rows %}<button type="button" class="button button-secondary" data-export-results hidden>Export results to CSV</button>{% endif %}
   </div>
   {% if rows %}
     {{ findings_table(rows, show_family=false) }}

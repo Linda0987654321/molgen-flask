@@ -115,8 +115,6 @@ def run_search(criteria):
         rows = database.family_findings(family_id)
         search_label = f"Family {family_id}"
 
-    # Keep the list of matching families before filtering so the dropdown can reset.
-    families = sorted({row["family_id"] for row in rows})
     if filter_family is not None:
         rows = [row for row in rows if row["family_id"] == filter_family]
-    return prepare_rows(rows, sort, order), families, search_label
+    return prepare_rows(rows, sort, order), search_label

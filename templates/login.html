@@ -9,6 +9,7 @@
   <form class="card login-card" method="post" action="{{ url_for('login') }}">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <input type="hidden" name="next" value="{{ next_page }}">
+    {% if expired %}<p class="notice" role="status">You were signed out after inactivity. Please sign in again.</p>{% endif %}
     {% if error %}<p class="notice error" role="alert">{{ error }}</p>{% endif %}
     {% if configured %}
       <label for="password">Site password</label>

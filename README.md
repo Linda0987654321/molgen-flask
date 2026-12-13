@@ -1,6 +1,12 @@
 # MolGen Mutation Search Tool
 
-MolGen is a local Flask app for the fictional MySQL database genetics_lab_demo_v2. It supports gene and HGVS search, family test results, panel statistics, variant rankings, and sample-location CSV downloads.
+MolGen is a local Flask app for the fictional MySQL database genetics_lab_demo_v3. Each demo family has one initial NGS panel. Tested relatives have targeted Sanger analyses against the known family variant.
+
+## Update an existing MolGen installation
+
+1. In MySQL Workbench, enable **Query → Stop Script Execution On Errors** and run `database/03_create_genetics_lab_demo_v3.sql` once. It creates a new schema alongside v2.
+2. Give your existing app account read access to v3. For the suggested read-only account, run `GRANT SELECT ON genetics_lab_demo_v3.* TO 'molgen_app'@'127.0.0.1';` in Workbench using your administrator connection.
+3. In your existing `.env`, change `DB_NAME` to `genetics_lab_demo_v3` and save. Keep your existing MySQL and website credentials. Restart Flask and run the database check shown below.
 
 ## Set up on Windows in VS Code
 
@@ -22,16 +28,16 @@ Run the copy command on your first setup. The examples call the virtual environm
 
 ### 3. Connect to your existing demo database
 
-If you already ran the revised rebuild SQL in Workbench, use the existing database. For a fresh MySQL server, run `database/02_rebuild_genetics_lab_demo_v2.sql` in Workbench with **Query → Stop Script Execution On Errors** enabled. The bundled SQL creates the demo schema on a server where it is absent.
+Run `database/03_create_genetics_lab_demo_v3.sql` in Workbench with **Query → Stop Script Execution On Errors** enabled. Run this once on a server where the v3 schema is absent.
 
 The app uses read-only SQL. To give it a separate local reader, run the following in Workbench as an administrator. Choose your own MySQL password before running it.
 
 ```sql
 CREATE USER 'molgen_app'@'127.0.0.1' IDENTIFIED BY 'replace-this-with-your-own-password';
-GRANT SELECT ON genetics_lab_demo_v2.* TO 'molgen_app'@'127.0.0.1';
+GRANT SELECT ON genetics_lab_demo_v3.* TO 'molgen_app'@'127.0.0.1';
 ```
 
-Open `.env` and set `DB_USER` and `DB_PASSWORD` to the MySQL account details. Use quotes around the value if your password contains spaces or `#`. The defaults use `127.0.0.1:3306` and `genetics_lab_demo_v2`.
+Open `.env` and set `DB_USER` and `DB_PASSWORD` to the MySQL account details. Use quotes around the value if your password contains spaces or `#`. The defaults use `127.0.0.1:3306` and `genetics_lab_demo_v3`.
 
 ```powershell
 .\.venv\Scripts\python.exe -m flask --app app check-db
@@ -52,6 +58,8 @@ Open [http://127.0.0.1:5000](http://127.0.0.1:5000) and sign in with the site pa
 
 The supplied run command binds the app to this computer using Flask's local development server and HTTP. A hospital deployment would require its own private hosting, HTTPS, individual accounts and permissions, and encrypted database storage and backups.
 
+MolGen signs out after 15 minutes of inactivity. The open page returns to sign-in when the session expires.
+
 ## Try these features
 
 | Try | What you'll see |
@@ -59,11 +67,12 @@ The supplied run command binds the app to this computer using Flask's local deve
 | Gene `BRCA1` and coding position `c.69` | Findings for the `c.68_69del` deletion spanning position 69 |
 | Full HGVS `NM_007294.4:c.68_69del` | Findings for that transcript and variant |
 | Family ID `1` | The family's detected and negative test results |
-| **View HNPCC statistics** | Distinct-patient counts by gene and panel outcomes |
+| Click **MLH1** in a result row | Distinct-patient counts by gene for Lynch syndrome |
 | `MLH1` variant `NM_000249.4:c.1989+1G>A` | The selected variant's rank, including when it falls below the top ten |
-| **CSV** beside a result | The sample ID, freezer, rack, box, and position for the exact sample |
+| **Download CSV** beside a result | The exact sample's ID, patient name and birth date, freezer, rack, box, and position |
+| **Export results to CSV** | The visible rows in their current sort order |
 
-Search result links can be copied and opened after signing in. In a signed-in browser, try [the JSON endpoint](http://127.0.0.1:5000/api/v1/search?gene=BRCA1&position=c.69) or change the query to `family_id=1` or `hgvs=NM_007294.4%3Ac.68_69del`. The API also supports `filter_family`, `sort` (`coding`, `patient`, `family`, or `sample`), and `order` (`asc` or `desc`).
+The original search URL can be bookmarked and opened after signing in. In a signed-in browser, try [the JSON endpoint](http://127.0.0.1:5000/api/v1/search?gene=BRCA1&position=c.69) or change the query to `family_id=1` or `hgvs=NM_007294.4%3Ac.68_69del`. The API also supports `filter_family`, `sort` (`coding`, `patient`, `family`, or `sample`), and `order` (`asc` or `desc`).
 
 ## Follow the code
 
@@ -71,6 +80,6 @@ Search result links can be copied and opened after signing in. In a signed-in br
 - `database.py` opens the database connection and holds the parameterized MySQL queries. The website reads the views supplied with the demo schema.
 - `search.py` validates the search fields and derives numeric coding positions from the HGVS text. It sorts and filters the rows for both the HTML results and the API.
 - `templates/` contains the Jinja HTML. The templates render the rows supplied by Flask and share the result table across pages.
-- `static/style.css` handles layout and styling. `static/site.js` copies search links and switches the chart between confirmed and uncertain findings when both are available.
+- `static/style.css` handles layout and styling. `static/site.js` handles the column menus, results export, and browser sign-out when the server's idle timeout expires.
 
 [Flask quickstart](https://flask.palletsprojects.com/en/stable/quickstart/) · [Python environments in VS Code](https://code.visualstudio.com/docs/python/environments)

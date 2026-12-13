@@ -4,7 +4,7 @@
 <a class="back-link" href="{{ url_for('index', gene=gene.gene_symbol, _anchor='results') }}">← View {{ gene.gene_symbol }} search results</a>
 <section class="page-intro">
   <h1>{{ gene.gene_symbol }}</h1>
-  <p>{{ gene.gene_name }}</p>
+
 </section>
 
 {% if selected_panel %}
@@ -22,35 +22,24 @@
       </form>
     {% endif %}
   </div>
-  <dl class="metric-strip compact" aria-label="Panel outcomes">
-    <div><dt>Patients tested</dt><dd>{{ outcomes.tested_patients }}</dd></div>
-    <div><dt>Family variant not detected</dt><dd>{{ outcomes.family_negative }}</dd></div>
-    <div><dt>No reportable panel variant</dt><dd>{{ outcomes.panel_negative }}</dd></div>
-  </dl>
-  <section class="card chart-card" aria-labelledby="chart-heading" data-chart>
+  <section class="card chart-card" aria-labelledby="chart-heading">
     <div class="section-header">
       <div>
         <h2 id="chart-heading">Patients with findings by gene</h2>
-        <p data-series-description>Pathogenic or likely pathogenic findings</p>
+        <p>Pathogenic or likely pathogenic findings</p>
       </div>
-      <label class="check-label" hidden data-chart-toggle>
-        <input type="checkbox"> Show uncertain findings
-      </label>
     </div>
-    {# Native meters render on first load. JavaScript can switch to uncertain findings. #}
+    {# Native meters render the patient counts with a shared scale. #}
     <ul class="bar-chart" aria-label="Distinct patient counts by gene">
       {% for row in genes %}
       <li class="{% if row.gene_symbol == gene.gene_symbol %}selected-gene{% endif %}">
         <a href="{{ url_for('gene_detail', symbol=row.gene_symbol, panel=selected_panel.panel_code) }}">{{ row.gene_symbol }}</a>
         <meter aria-label="{{ row.gene_symbol }} patient count" min="0" max="{{ max_count }}"
-               value="{{ row.pathogenic_or_likely_pathogenic_patients }}"
-               data-confirmed="{{ row.pathogenic_or_likely_pathogenic_patients }}"
-               data-uncertain="{{ row.uncertain_significance_patients }}"></meter>
+               value="{{ row.pathogenic_or_likely_pathogenic_patients }}"></meter>
         <span class="bar-value">{{ row.pathogenic_or_likely_pathogenic_patients }}</span>
       </li>
       {% endfor %}
     </ul>
-    <p class="chart-note">Each patient counts once per gene. These counts describe the fictional dataset.</p>
   </section>
 {% else %}
   <p class="notice">This gene has no assigned test panel in the database.</p>

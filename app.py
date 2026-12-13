@@ -7,6 +7,7 @@ from datetime import timedelta
 from pathlib import Path
 import secrets
 from tempfile import TemporaryDirectory
+from time import time
 from urllib.parse import urlsplit
 
 import click
@@ -19,7 +20,7 @@ from mysql.connector import Error as MySQLError
 from werkzeug.security import check_password_hash, generate_password_hash
 
 import database
-from search import SORT_LABELS, clean_criteria, prepare_rows, run_search
+from search import clean_criteria, prepare_rows, run_search
 
 ENV_FILE = Path(__file__).resolve().parent / ".env"
 
@@ -34,12 +35,14 @@ def create_app(test_config=None):
         SESSION_COOKIE_NAME="molgen_session",
         SESSION_COOKIE_HTTPONLY=True,
         SESSION_COOKIE_SAMESITE="Lax",
+        SESSION_REFRESH_EACH_REQUEST=False,
+        IDLE_TIMEOUT_SECONDS=15 * 60,
         PERMANENT_SESSION_LIFETIME=timedelta(hours=8),
         MAX_CONTENT_LENGTH=16_384,
         MYSQL={
             "host": os.getenv("DB_HOST", "127.0.0.1"),
             "port": int(os.getenv("DB_PORT", "3306")),
-            "database": os.getenv("DB_NAME", "genetics_lab_demo_v2"),
+            "database": os.getenv("DB_NAME", "genetics_lab_demo_v3"),
             "user": os.getenv("DB_USER", "molgen_app"),
             "password": os.getenv("DB_PASSWORD", ""),
         },
@@ -55,9 +58,17 @@ def create_app(test_config=None):
     def check_access():
         if request.endpoint in {"login", "static", None}:
             return None
+        is_session_check = request.endpoint in {"session_status", "session_activity"}
         if session.get("signed_in"):
-            return None
-        if request.path.startswith("/api/"):
+            if seconds_left() > 0:
+                if not is_session_check:
+                    session["last_activity"] = time()
+                return None
+            session.clear()
+            if is_session_check or request.path.startswith("/api/"):
+                return jsonify(error="Your session expired."), 401
+            return redirect(url_for("login", expired=1, next=request.full_path.rstrip("?")))
+        if is_session_check or request.path.startswith("/api/"):
             return jsonify(error="Sign in to access the MolGen API."), 401
         return redirect(url_for("login", next=request.full_path.rstrip("?")))
 
@@ -85,9 +96,28 @@ def create_app(test_config=None):
                 session.clear()
                 session["signed_in"] = True
                 session.permanent = True
+                session["last_activity"] = time()
                 return redirect(next_page)
             error = "The password was incorrect." if configured else ""
-        return render_template("login.html", error=error, next_page=next_page, configured=configured)
+        return render_template(
+            "login.html", error=error, next_page=next_page, configured=configured,
+            expired=request.args.get("expired") == "1",
+        )
+
+    def seconds_left():
+        return max(0, app.config["IDLE_TIMEOUT_SECONDS"] - (time() - session.get("last_activity", 0)))
+
+    @app.get("/session/status")
+    def session_status():
+        # Checking an idle tab does not extend the session.
+        return jsonify(seconds=seconds_left())
+
+    @app.post("/session/activity")
+    def session_activity():
+        # This is sent only in response to interaction with the page.
+        validate_csrf()
+        session["last_activity"] = time()
+        return jsonify(seconds=seconds_left())
 
     @app.post("/logout")
     def logout():
@@ -100,16 +130,14 @@ def create_app(test_config=None):
     def index():
         criteria = clean_criteria(request.args)
         attempted = any(criteria[key] for key in ("gene", "position", "hgvs", "family_id")) or "search" in request.args
-        rows, families, label, error = [], [], "", ""
+        rows, label, error = [], "", ""
         if attempted:
             try:
-                rows, families, label = run_search(criteria)
+                rows, label = run_search(criteria)
             except ValueError as exc:
                 error = str(exc)
         return render_template(
-            "index.html", counts=database.overview_counts(), criteria=criteria,
-            attempted=attempted, rows=rows, families=families, label=label,
-            sort_labels=SORT_LABELS, error=error,
+            "index.html", criteria=criteria, attempted=attempted, rows=rows, label=label, error=error,
         )
 
     @app.get("/families/<int:family_id>")
@@ -117,7 +145,7 @@ def create_app(test_config=None):
         family = database.family_record(family_id)
         if family is None:
             abort(404)
-        rows = prepare_rows(database.family_findings(family_id), "patient")
+        rows = prepare_rows(database.family_findings(family_id))
         return render_template("family.html", family=family, rows=rows)
 
     @app.get("/genes/<symbol>")
@@ -131,16 +159,15 @@ def create_app(test_config=None):
         selected_panel = next((panel for panel in panels if panel["panel_code"] == selected_code), None)
         if selected_panel is None and panels:
             selected_panel = panels[0]
-        genes, outcomes = [], None
+        genes = []
         if selected_panel:
             code = selected_panel["panel_code"]
             genes = database.panel_gene_counts(code)
-            outcomes = database.panel_outcome_counts(code)
         max_count = max((row["pathogenic_or_likely_pathogenic_patients"] for row in genes), default=0)
         max_count = max(max_count, 1)
         return render_template(
             "gene.html", gene=gene, panels=panels, selected_panel=selected_panel,
-            genes=genes, outcomes=outcomes, max_count=max_count,
+            genes=genes, max_count=max_count,
         )
 
     @app.get("/variants/<int:variant_id>")
@@ -156,10 +183,13 @@ def create_app(test_config=None):
         location = database.sample_location(sample_id)
         if location is None:
             abort(404)
-        # Export the exact sample from the clicked result row, with no patient fields.
+        # Keep the patient identifiers and storage coordinates tied to this exact specimen.
         stream = io.StringIO(newline="")
         writer = csv.writer(stream)
-        columns = ("sample_id", "freezer_number", "rack_number", "box_number", "position_number")
+        columns = (
+            "sample_id", "first_name", "last_name", "birth_date",
+            "freezer_number", "rack_number", "box_number", "position_number",
+        )
         writer.writerow(columns)
         writer.writerow([spreadsheet_cell(location[column]) for column in columns])
         response = make_response(stream.getvalue())
@@ -171,7 +201,7 @@ def create_app(test_config=None):
     def api_search():
         # Share input validation, filtering and sorting with the HTML route.
         try:
-            rows, _, label = run_search(clean_criteria(request.args))
+            rows, label = run_search(clean_criteria(request.args))
         except ValueError as exc:
             return jsonify(error=str(exc)), 400
         for row in rows:
@@ -234,7 +264,7 @@ def create_app(test_config=None):
         """Read the database counts using the configured MySQL connection."""
         try:
             counts = database.overview_counts()
-            database.read_rows("SELECT family_id FROM v_family_tests LIMIT 1")
+            database.read_rows("SELECT family_id, analysis_type FROM v_family_tests LIMIT 1")
             database.read_rows("SELECT ensembl_variant_id FROM v_variant_findings LIMIT 1")
         except MySQLError as exc:
             raise click.ClickException(f"MySQL error {exc.errno}: {exc.msg}") from exc

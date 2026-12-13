@@ -13,8 +13,8 @@
     <dd>Enter a number such as <code>1</code> to see the family's test records, including negative results.</dd>
   </dl>
   <h2>Read and export results</h2>
-  <p>Use the controls above the table to filter by family or change the sort order. Select a family ID, gene, or variant to open its detail page. Select <strong>CSV</strong> in the sample storage column to download the location of that exact sample.</p>
+  <p>Open a column heading to sort or tick values to include. Use <strong>Export results to CSV</strong> to download the filtered rows in the displayed order. Select a family ID, gene, or variant to open its detail page. Select <strong>Download CSV</strong> in the sample storage column to get the location and patient identifiers for that exact sample.</p>
   <h2>Open a result directly</h2>
-  <p>Search links can be bookmarked. For the JSON API, sign in and open <a href="{{ url_for('api_search', gene='BRCA1', position='c.69') }}"><code>/api/v1/search?gene=BRCA1&amp;position=c.69</code></a>.</p>
+  <p>The original search URL can be bookmarked. For the JSON API, sign in and open <a href="{{ url_for('api_search', gene='BRCA1', position='c.69') }}"><code>/api/v1/search?gene=BRCA1&amp;position=c.69</code></a>.</p>
 </article>
 {% endblock %}

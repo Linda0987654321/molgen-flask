@@ -11,18 +11,30 @@
   </span>
 {% endmacro %}
 
+{% macro column(title, hint="") %}
+<th scope="col" data-column="{{ title }}">
+  <span data-static-heading>{{ title }}</span>
+  <button class="column-menu-trigger" type="button" data-column-menu aria-expanded="false"
+          aria-haspopup="dialog" aria-label="Sort and filter {{ title }}" hidden>
+    {{ title }} <span aria-hidden="true">▾</span>
+  </button>
+  {% if hint %}<span class="column-hint">{{ hint }}</span>{% endif %}
+</th>
+{% endmacro %}
+
 {% macro findings_table(rows, show_family=true) %}
 <div class="table-scroll" tabindex="0" role="region" aria-label="Patient and variant results">
-  <table class="findings">
+  <table class="findings" data-findings>
     <thead>
       <tr>
-        <th scope="col">Patient</th>
-        <th scope="col">Birth date</th>
-        {% if show_family %}<th scope="col">Family ID</th>{% endif %}
-        <th scope="col">Gene</th>
-        <th scope="col">HGVS variant</th>
-        <th scope="col">Outcome</th>
-        <th scope="col">Panel</th>
+        {{ column("Patient") }}
+        {{ column("Birth date") }}
+        {% if show_family %}{{ column("Family ID", "View family test results") }}{% endif %}
+        {{ column("Gene", "View syndrome statistics") }}
+        {{ column("HGVS variant", "View this variant’s rank") }}
+        {{ column("Outcome") }}
+        {{ column("Syndrome") }}
+        {{ column("Test method") }}
         <th scope="col">References</th>
         <th scope="col">Sample storage</th>
       </tr>
@@ -30,44 +42,58 @@
     <tbody>
       {% for row in rows %}
       <tr>
-        <td>
+        <td data-value="{{ row.first_name }} {{ row.last_name }}" data-sort="{{ row.last_name }}, {{ row.first_name }}">
           <strong>{{ row.first_name }} {{ row.last_name }}</strong>
-          <span class="cell-note">Patient {{ row.patient_id }}</span>
         </td>
-        <td class="nowrap">{{ row.birth_date | display_date }}</td>
+        <td class="nowrap" data-value="{{ row.birth_date.isoformat() if row.birth_date else '' }}">{{ row.birth_date | display_date }}</td>
         {% if show_family %}
-          <td><a href="{{ url_for('family_detail', family_id=row.family_id) }}">{{ row.family_id }}</a></td>
+          <td data-value="{{ row.family_id }}"><a href="{{ url_for('family_detail', family_id=row.family_id) }}">{{ row.family_id }}</a></td>
         {% endif %}
-        <td>
+        <td data-value="{{ row.display_gene or '' }}">
           {% if row.display_gene %}
             <a class="gene-label" href="{{ url_for('gene_detail', symbol=row.display_gene, panel=row.requested_panel_code) }}">{{ row.display_gene }}</a>
           {% else %}—{% endif %}
         </td>
-        <td>
+        <td data-value="{{ row.display_hgvs or '' }}">
           {% if row.display_variant_id %}
             <a class="mono" href="{{ url_for('variant_detail', variant_id=row.display_variant_id) }}">{{ row.display_hgvs }}</a>
             {% if not row.variant_id %}<span class="cell-note">Tested target</span>{% endif %}
           {% else %}—{% endif %}
         </td>
-        <td>
+        <td data-value="{{ row.outcome_label }}"
+            data-export="{{ row.outcome_label }}{% if row.clinvar_germline_classification %} ({{ row.clinvar_germline_classification }}){% endif %}">
           <span class="status {% if row.outcome == 'variant_detected' %}status-found{% else %}status-neutral{% endif %}">{{ row.outcome_label }}</span>
           {% if row.clinvar_germline_classification %}
             <span class="cell-note">{{ row.clinvar_germline_classification }}</span>
           {% endif %}
         </td>
-        <td>{{ row.requested_panel_code or '—' }}</td>
-        <td>{{ references(row.clinvar_accession, row.ensembl_variant_id) }}</td>
+        <td data-value="{{ row.requested_panel_code or '' }}">{{ row.requested_panel_code or '—' }}</td>
+        <td data-value="{{ row.analysis_type or '' }}">{{ row.analysis_type or '—' }}</td>
+        <td data-references>{{ references(row.clinvar_accession, row.ensembl_variant_id) }}</td>
         <td>
           {% if row.sample_id %}
             <a class="button button-small" href="{{ url_for('export_storage', sample_id=row.sample_id) }}" aria-label="Export storage location for sample {{ row.sample_id }}">
-              <span aria-hidden="true">↓</span> CSV
+              <span aria-hidden="true">↓</span> Download CSV
             </a>
-            <span class="cell-note">Sample {{ row.sample_id }}</span>
           {% else %}—{% endif %}
         </td>
       </tr>
       {% endfor %}
     </tbody>
   </table>
+</div>
+<p class="results-message filtered-empty" data-filter-empty hidden>No records match these filters.</p>
+<div class="column-menu" data-filter-menu popover role="dialog" aria-labelledby="column-menu-title">
+  <h3 id="column-menu-title" data-menu-title></h3>
+  <div class="column-sort">
+    <button type="button" class="button button-secondary" data-order="asc">Sort ascending</button>
+    <button type="button" class="button button-secondary" data-order="desc">Sort descending</button>
+  </div>
+  <label class="column-select-all"><input type="checkbox" data-select-all> Select all</label>
+  <div class="column-options" data-filter-options></div>
+  <div class="column-menu-actions">
+    <button type="button" class="button button-secondary" data-clear-filter>Clear filter</button>
+    <button type="button" class="button button-primary" data-apply-filter>Apply</button>
+  </div>
 </div>
 {% endmacro %}

@@ -6,15 +6,8 @@
     <h1>Mutation search</h1>
     <p>Find variants, review family test results, and locate samples in storage.</p>
   </div>
-  <a class="button button-secondary hero-link" href="{{ url_for('gene_detail', symbol='MLH1', panel='HNPCC') }}">View HNPCC statistics <span aria-hidden="true">↗</span></a>
 </section>
 
-<dl class="metric-strip" aria-label="Database totals">
-  <div><dt>Patients</dt><dd>{{ counts.patients }}</dd></div>
-  <div><dt>Families</dt><dd>{{ counts.families }}</dd></div>
-  <div><dt>Distinct variants</dt><dd>{{ counts.variants }}</dd></div>
-  <div><dt>Test panels</dt><dd>{{ counts.panels }}</dd></div>
-</dl>
 
 {# Each independent form submits a distinct search mode using GET. #}
 <section class="card search-card" aria-labelledby="search-heading">
@@ -35,7 +28,7 @@
       <button class="button button-primary" type="submit">Search gene</button>
     </form>
 
-    <form method="get" action="{{ url_for('index', _anchor='results') }}" class="search-form">
+    <form method="get" action="{{ url_for('index', _anchor='results') }}" class="search-form" data-dolphin-form>
       <input type="hidden" name="search" value="1">
       <div>
         <label for="hgvs">Full HGVS variant</label>
@@ -65,46 +58,16 @@
   <div class="section-header">
     <div>
       <h2 id="results-heading">{% if label %}Results for {{ label }}{% else %}Search results{% endif %}</h2>
-      {% if label %}<p>{{ rows | length }} {% if rows | length == 1 %}record{% else %}records{% endif %}</p>{% endif %}
+      {% if label %}<p aria-live="polite" data-row-count>{{ rows | length }} {% if rows | length == 1 %}record{% else %}records{% endif %}</p>{% endif %}
     </div>
-    {% if attempted and label and not error %}
-      <button type="button" class="button button-secondary copy-button" data-copy-url hidden>Copy result link</button>
-      <span class="sr-only" role="status" data-copy-status></span>
+    {% if rows %}
+      <button type="button" class="button button-secondary" data-export-results hidden>Export results to CSV</button>
     {% endif %}
   </div>
   {% if error %}
     <p class="notice error results-message" role="alert">{{ error }}</p>
-  {% elif rows or (label and criteria.filter_family) %}
-    {# Carry the original search forward when applying a different filter or sort. #}
-    <form method="get" action="{{ url_for('index', _anchor='results') }}" class="table-controls">
-      {% for key in ('gene', 'position', 'hgvs', 'family_id') %}
-        {% if criteria[key] %}<input type="hidden" name="{{ key }}" value="{{ criteria[key] }}">{% endif %}
-      {% endfor %}
-      <label for="filter_family">Filter by family
-        <select id="filter_family" name="filter_family">
-          <option value="">All matching families</option>
-          {% for family in families %}
-            <option value="{{ family }}"{% if criteria.filter_family == family | string %} selected{% endif %}>Family {{ family }}</option>
-          {% endfor %}
-        </select>
-      </label>
-      <label for="sort">Sort by
-        <select id="sort" name="sort">
-          {% for key, name in sort_labels.items() %}
-            <option value="{{ key }}"{% if (criteria.sort or 'coding') == key %} selected{% endif %}>{{ name }}</option>
-          {% endfor %}
-        </select>
-      </label>
-      <label for="order">Direction
-        <select id="order" name="order">
-          <option value="asc">Ascending</option>
-          <option value="desc"{% if criteria.order == 'desc' %} selected{% endif %}>Descending</option>
-        </select>
-      </label>
-      <button type="submit" class="button button-secondary">Apply</button>
-    </form>
-    {% if rows %}{{ findings_table(rows) }}
-    {% else %}<p class="results-message">No records match this family filter.</p>{% endif %}
+  {% elif rows %}
+    {{ findings_table(rows) }}
   {% elif attempted %}
     <p class="results-message">No matching findings. Check the search format or try another value.</p>
   {% else %}

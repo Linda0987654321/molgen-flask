@@ -68,7 +68,7 @@ def family_findings(family_id):
     # Start from the family tests so a negative analysis still appears.
     # An observed variant and a test's target variant have different meanings.
     return read_rows("""
-        SELECT t.*, p.panel_name, a.run_date, a.analysis_priority,
+        SELECT t.*, a.run_date, a.analysis_priority,
                f.result_id, f.variant_id, f.gene_symbol, f.variant_hgvs,
                f.clinvar_accession, f.clinvar_germline_classification, f.ensembl_variant_id,
                target.variant_id AS target_variant_id,
@@ -76,7 +76,6 @@ def family_findings(family_id):
                target.variant_hgvs AS target_hgvs
         FROM v_family_tests AS t
         LEFT JOIN analyses AS a ON a.analysis_id = t.analysis_id
-        LEFT JOIN test_panels AS p ON p.panel_code = a.requested_panel_code
         LEFT JOIN v_variant_findings AS f ON f.analysis_id = t.analysis_id
         LEFT JOIN variants AS target ON target.variant_id = a.target_variant_id
         WHERE t.family_id = %s
@@ -102,22 +101,11 @@ def panel_gene_counts(panel_code):
     """, (panel_code,))
 
 
-def panel_outcome_counts(panel_code):
-    # COUNT(DISTINCT ...) counts a patient once in each outcome shown.
-    return read_one("""
-        SELECT COUNT(DISTINCT s.patient_id) AS tested_patients,
-               COUNT(DISTINCT CASE WHEN a.analysis_outcome = 'family_variant_not_detected'
-                                   THEN s.patient_id END) AS family_negative,
-               COUNT(DISTINCT CASE WHEN a.analysis_outcome = 'no_reportable_variant'
-                                   THEN s.patient_id END) AS panel_negative
-        FROM analyses AS a JOIN samples AS s ON s.sample_id = a.sample_id
-        WHERE a.requested_panel_code = %s AND a.analysis_status = 'completed'
-    """, (panel_code,))
-
-
 def variant_record(variant_id):
     return read_one("""
-        SELECT v.*, g.gene_name, ranks.variant_rank, COALESCE(ranks.patient_count, 0) AS patient_count
+        SELECT v.*, g.gene_name, ranks.variant_rank, COALESCE(ranks.patient_count, 0) AS patient_count,
+               (SELECT COUNT(*) FROM v_variant_rankings AS peers WHERE peers.gene_symbol = v.gene_symbol)
+                   AS ranked_count
         FROM variants AS v JOIN genes AS g ON g.gene_symbol = v.gene_symbol
         LEFT JOIN v_variant_rankings AS ranks ON ranks.variant_id = v.variant_id
         WHERE v.variant_id = %s
