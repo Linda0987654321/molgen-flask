@@ -6,7 +6,7 @@
 <section class="page-intro family-intro">
   <h1>Family {{ family.family_id }}</h1>
   {% if family.variant_id %}
-    <p><span>Known family variant</span> <a class="mono" href="{{ url_for('variant_detail', variant_id=family.variant_id) }}">{{ family.variant_hgvs }}</a></p>
+    <p><span>Known family variant</span> <a class="mono" href="{{ url_for('variant_detail', hgvs=family.variant_hgvs) }}">{{ family.variant_hgvs }}</a></p>
   {% else %}
     <p>Results from analyses linked to this family.</p>
   {% endif %}

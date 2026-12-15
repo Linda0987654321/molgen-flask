@@ -24,7 +24,7 @@
           {% for row in top %}
           <tr{% if row.variant_id == variant.variant_id %} class="selected-row"{% endif %}>
             <td>{{ row.variant_rank }}</td>
-            <td><a class="mono" href="{{ url_for('variant_detail', variant_id=row.variant_id) }}">{{ row.variant_hgvs }}</a>
+            <td><a class="mono" href="{{ url_for('variant_detail', hgvs=row.variant_hgvs) }}">{{ row.variant_hgvs }}</a>
               {% if row.variant_id == variant.variant_id %}<span class="cell-note">Selected variant</span>{% endif %}</td>
             <td>{{ row.patient_count }}</td>
           </tr>

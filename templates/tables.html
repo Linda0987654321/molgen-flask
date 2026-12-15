@@ -11,17 +11,17 @@
   </span>
 {% endmacro %}
 
-{% macro column(title, hint="") %}
+{% macro column(title) %}
 <th scope="col" data-column="{{ title }}">
   <span data-static-heading>{{ title }}</span>
   <button class="column-menu-trigger" type="button" data-column-menu aria-expanded="false"
           aria-haspopup="dialog" aria-label="Sort and filter {{ title }}" hidden>
     {{ title }} <span aria-hidden="true">▾</span>
   </button>
-  {% if hint %}<span class="column-hint">{{ hint }}</span>{% endif %}
 </th>
 {% endmacro %}
 
+{# home.html and family.html pass their prepared records into this macro. #}
 {% macro findings_table(rows, show_family=true) %}
 <div class="table-scroll" tabindex="0" role="region" aria-label="Patient and variant results">
   <table class="findings" data-findings>
@@ -29,9 +29,9 @@
       <tr>
         {{ column("Patient") }}
         {{ column("Birth date") }}
-        {% if show_family %}{{ column("Family ID", "View family test results") }}{% endif %}
-        {{ column("Gene", "View syndrome statistics") }}
-        {{ column("HGVS variant", "View this variant’s rank") }}
+        {% if show_family %}{{ column("Family ID") }}{% endif %}
+        {{ column("Gene") }}
+        {{ column("HGVS variant") }}
         {{ column("Outcome") }}
         {{ column("Syndrome") }}
         {{ column("Test method") }}
@@ -56,7 +56,7 @@
         </td>
         <td data-value="{{ row.display_hgvs or '' }}">
           {% if row.display_variant_id %}
-            <a class="mono" href="{{ url_for('variant_detail', variant_id=row.display_variant_id) }}">{{ row.display_hgvs }}</a>
+            <a class="mono" href="{{ url_for('variant_detail', hgvs=row.display_hgvs) }}">{{ row.display_hgvs }}</a>
             {% if not row.variant_id %}<span class="cell-note">Tested target</span>{% endif %}
           {% else %}—{% endif %}
         </td>

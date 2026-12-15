@@ -105,7 +105,6 @@ tbody tr.selected-row { background: var(--mint); }
 .column-menu-trigger.is-filtered span { color: var(--green); }
 th[aria-sort="ascending"] .column-menu-trigger::after { content: " ↑"; }
 th[aria-sort="descending"] .column-menu-trigger::after { content: " ↓"; }
-.column-hint { display: block; font-size: .67rem; font-weight: 450; color: var(--muted); margin-top: 4px; }
 .column-menu { position: fixed; inset: auto; margin: 0; color: var(--ink); background: var(--paper); border: 1px solid var(--line); border-radius: 10px; width: min(320px, calc(100vw - 16px)); max-height: calc(100vh - 16px); overflow: auto; padding: 12px; box-shadow: 0 8px 28px rgb(25 47 43 / 17%); }
 .column-menu h3 { font-size: .95rem; margin: 0 0 10px; }
 .column-sort, .column-menu-actions { display: flex; gap: 6px; flex-wrap: wrap; }

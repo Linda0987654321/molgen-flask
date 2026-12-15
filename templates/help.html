@@ -6,15 +6,15 @@
   <h2>Choose a search</h2>
   <dl class="help-list">
     <dt>Gene and coding position</dt>
-    <dd>Enter <code>BRCA1</code> to see all findings in that gene. Add <code>c.69</code> to find variants at that position or spanning it, such as <code>c.68_69del</code>.</dd>
+    <dd>Enter <code>BRCA1</code> to see findings, targeted family tests, and completed panels that included the gene. Add <code>c.69</code> to limit it to recorded findings and targeted tests at or spanning that position.</dd>
     <dt>Full HGVS variant</dt>
-    <dd>Include the transcript version, for example <code>NM_007294.4:c.68_69del</code>.</dd>
+    <dd>Enter the transcript version, for example <code>NM_007294.4:c.68_69del</code>. The results include recorded findings and documented negative tests for that exact target.</dd>
     <dt>Family ID</dt>
     <dd>Enter a number such as <code>1</code> to see the family's test records, including negative results.</dd>
   </dl>
   <h2>Read and export results</h2>
   <p>Open a column heading to sort or tick values to include. Use <strong>Export results to CSV</strong> to download the filtered rows in the displayed order. Select a family ID, gene, or variant to open its detail page. Select <strong>Download CSV</strong> in the sample storage column to get the location and patient identifiers for that exact sample.</p>
   <h2>Open a result directly</h2>
-  <p>The original search URL can be bookmarked. For the JSON API, sign in and open <a href="{{ url_for('api_search', gene='BRCA1', position='c.69') }}"><code>/api/v1/search?gene=BRCA1&amp;position=c.69</code></a>.</p>
+  <p>The original search URL can be bookmarked. For the JSON API, sign in and open <a href="{{ url_for('api_search', gene='BRCA1', position='c.69') }}"><code>/api/v1/search?gene=BRCA1&amp;position=c.69</code></a>. To retrieve one variant, use <a href="{{ url_for('api_variant', hgvs='NM_007294.4:c.68_69del') }}"><code>/api/v1/variants/NM_007294.4:c.68_69del</code></a>.</p>
 </article>
 {% endblock %}

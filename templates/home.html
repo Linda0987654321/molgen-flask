@@ -9,7 +9,7 @@
 </section>
 
 
-{# Each independent form submits a distinct search mode using GET. #}
+{# The browser submits named inputs as query parameters to the home route. #}
 <section class="card search-card" aria-labelledby="search-heading">
   <h2 id="search-heading">Search the database</h2>
   <div class="search-grid">
@@ -28,6 +28,7 @@
       <button class="button button-primary" type="submit">Search gene</button>
     </form>
 
+    {# site.js uses this marker to detect the special HGVS input 42. #}
     <form method="get" action="{{ url_for('index', _anchor='results') }}" class="search-form" data-dolphin-form>
       <input type="hidden" name="search" value="1">
       <div>
@@ -49,7 +50,7 @@
   <div class="examples" aria-label="Example searches">
     <span>Try an example</span>
     <a href="{{ url_for('index', gene='BRCA1', position='c.69', _anchor='results') }}">BRCA1 at c.69</a>
-    <a href="{{ url_for('index', gene='MLH1', _anchor='results') }}">All MLH1 findings</a>
+    <a href="{{ url_for('index', gene='MLH1', _anchor='results') }}">MLH1 test records</a>
     <a href="{{ url_for('index', family_id=1, _anchor='results') }}">Family 1</a>
   </div>
 </section>
@@ -67,6 +68,7 @@
   {% if error %}
     <p class="notice error results-message" role="alert">{{ error }}</p>
   {% elif rows %}
+    {# Pass the rows received from Flask to the shared table renderer. #}
     {{ findings_table(rows) }}
   {% elif attempted %}
     <p class="results-message">No matching findings. Check the search format or try another value.</p>

@@ -1,12 +1,12 @@
 # MolGen Mutation Search Tool
 
-MolGen is a local Flask app for the fictional MySQL database genetics_lab_demo_v3. Each demo family has one initial NGS panel. Tested relatives have targeted Sanger analyses against the known family variant.
+MolGen is a local Flask app for the fictional MySQL database Molecular_Genetics. Each demo family has one initial NGS panel. Tested relatives have targeted Sanger analyses against the known family variant.
 
 ## Update an existing MolGen installation
 
-1. In MySQL Workbench, enable **Query → Stop Script Execution On Errors** and run `database/03_create_genetics_lab_demo_v3.sql` once. It creates a new schema alongside v2.
-2. Give your existing app account read access to v3. For the suggested read-only account, run `GRANT SELECT ON genetics_lab_demo_v3.* TO 'molgen_app'@'127.0.0.1';` in Workbench using your administrator connection.
-3. In your existing `.env`, change `DB_NAME` to `genetics_lab_demo_v3` and save. Keep your existing MySQL and website credentials. Restart Flask and run the database check shown below.
+1. In MySQL Workbench, enable **Query → Stop Script Execution On Errors** and run `database/04_create_molecular_genetics.sql` once. It creates the v3 tables and fictional demo data in a separate schema. MolGen runs joins and aggregations from database.py.
+2. Give your existing app account read access to Molecular_Genetics. For the suggested read-only account, run `GRANT SELECT ON Molecular_Genetics.* TO 'molgen_app'@'127.0.0.1';` in Workbench using your administrator connection.
+3. In your existing `.env`, change `DB_NAME` to `Molecular_Genetics` and save. Keep your existing MySQL and website credentials. Restart Flask and run the database check shown below.
 
 ## Set up on Windows in VS Code
 
@@ -28,16 +28,16 @@ Run the copy command on your first setup. The examples call the virtual environm
 
 ### 3. Connect to your existing demo database
 
-Run `database/03_create_genetics_lab_demo_v3.sql` in Workbench with **Query → Stop Script Execution On Errors** enabled. Run this once on a server where the v3 schema is absent.
+Run `database/04_create_molecular_genetics.sql` in Workbench with **Query → Stop Script Execution On Errors** enabled. Run this once on a server where the Molecular_Genetics schema is absent.
 
 The app uses read-only SQL. To give it a separate local reader, run the following in Workbench as an administrator. Choose your own MySQL password before running it.
 
 ```sql
 CREATE USER 'molgen_app'@'127.0.0.1' IDENTIFIED BY 'replace-this-with-your-own-password';
-GRANT SELECT ON genetics_lab_demo_v3.* TO 'molgen_app'@'127.0.0.1';
+GRANT SELECT ON Molecular_Genetics.* TO 'molgen_app'@'127.0.0.1';
 ```
 
-Open `.env` and set `DB_USER` and `DB_PASSWORD` to the MySQL account details. Use quotes around the value if your password contains spaces or `#`. The defaults use `127.0.0.1:3306` and `genetics_lab_demo_v3`.
+Open `.env` and set `DB_USER` and `DB_PASSWORD` to the MySQL account details. Use quotes around the value if your password contains spaces or `#`. The defaults use `127.0.0.1:3306` and `Molecular_Genetics`.
 
 ```powershell
 .\.venv\Scripts\python.exe -m flask --app app check-db
@@ -64,15 +64,15 @@ MolGen signs out after 15 minutes of inactivity. The open page returns to sign-i
 
 | Try | What you'll see |
 |---|---|
-| Gene `BRCA1` and coding position `c.69` | Findings for the `c.68_69del` deletion spanning position 69 |
-| Full HGVS `NM_007294.4:c.68_69del` | Findings for that transcript and variant |
+| Gene `BRCA1` and coding position `c.69` | Findings and documented negative target tests for the `c.68_69del` deletion spanning position 69 |
+| Full HGVS `NM_007294.4:c.68_69del` | Findings and documented negative target tests for that transcript and variant |
 | Family ID `1` | The family's detected and negative test results |
 | Click **MLH1** in a result row | Distinct-patient counts by gene for Lynch syndrome |
 | `MLH1` variant `NM_000249.4:c.1989+1G>A` | The selected variant's rank, including when it falls below the top ten |
 | **Download CSV** beside a result | The exact sample's ID, patient name and birth date, freezer, rack, box, and position |
 | **Export results to CSV** | The visible rows in their current sort order |
 
-The original search URL can be bookmarked and opened after signing in. In a signed-in browser, try [the JSON endpoint](http://127.0.0.1:5000/api/v1/search?gene=BRCA1&position=c.69) or change the query to `family_id=1` or `hgvs=NM_007294.4%3Ac.68_69del`. The API also supports `filter_family`, `sort` (`coding`, `patient`, `family`, or `sample`), and `order` (`asc` or `desc`).
+The home route shows the empty form at `/`. Submitting the BRCA1 form with coding position c.69 opens [the results on the same page](http://127.0.0.1:5000/?search=1&gene=BRCA1&position=c.69#results). The search URL can be bookmarked and opened after signing in. In a signed-in browser, try [the JSON endpoint](http://127.0.0.1:5000/api/v1/search?gene=BRCA1&position=c.69) or change the query to `family_id=1` or `hgvs=NM_007294.4%3Ac.68_69del`. For a single variant, use [the HGVS lookup endpoint](http://127.0.0.1:5000/api/v1/variants/NM_007294.4:c.68_69del). The variant page uses the same HGVS name at `/variants/NM_007294.4:c.68_69del`. The search API also supports `filter_family`, `sort` (`coding`, `patient`, `family`, or `sample`), and `order` (`asc` or `desc`).
 
 ## Follow the code
 

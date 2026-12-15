@@ -13,6 +13,7 @@ OUTCOMES = {
     "variant_detected": "Variant detected",
     "family_variant_not_detected": "Family variant not detected",
     "no_reportable_variant": "No reportable variant",
+    "no_gene_finding": "No recorded finding for this gene",
     "inconclusive": "Inconclusive",
     "pending": "Pending",
 }
@@ -97,18 +98,21 @@ def run_search(criteria):
         match = POSITION_INPUT.fullmatch(position) if position else None
         if position and match is None:
             raise ValueError("Enter a coding position such as c.69 or c.942+3.")
-        rows = database.gene_findings(gene)
+        rows = database.gene_findings(gene) + database.targeted_negative_findings(symbol=gene)
         if match is not None:
             coordinate = (int(match[1]), int(match[2] or 0))
             rows = [
                 row for row in rows
-                if (span := coding_span(row["variant_hgvs"])) and span[0] <= coordinate <= span[1]
+                if (span := coding_span(row["variant_hgvs"] or row["target_hgvs"]))
+                and span[0] <= coordinate <= span[1]
             ]
+        else:
+            rows.extend(database.gene_panel_tests_without_finding(gene))
         search_label = f"{gene} · {position}" if position else gene
     elif hgvs:
         if len(hgvs) > 255 or FULL_HGVS.fullmatch(hgvs) is None:
             raise ValueError("Enter a full HGVS name such as NM_007294.4:c.68_69del.")
-        rows = database.hgvs_findings(hgvs)
+        rows = database.hgvs_findings(hgvs) + database.targeted_negative_findings(hgvs=hgvs)
         search_label = hgvs
     else:
         family_id = parse_positive_id(family, "Family ID")

@@ -42,7 +42,7 @@ def create_app(test_config=None):
         MYSQL={
             "host": os.getenv("DB_HOST", "127.0.0.1"),
             "port": int(os.getenv("DB_PORT", "3306")),
-            "database": os.getenv("DB_NAME", "genetics_lab_demo_v3"),
+            "database": os.getenv("DB_NAME", "Molecular_Genetics"),
             "user": os.getenv("DB_USER", "molgen_app"),
             "password": os.getenv("DB_PASSWORD", ""),
         },
@@ -128,6 +128,7 @@ def create_app(test_config=None):
     # The search form uses GET, so a search can be bookmarked and opened directly.
     @app.get("/")
     def index():
+        # The same route renders the initial page and handles submissions.
         criteria = clean_criteria(request.args)
         attempted = any(criteria[key] for key in ("gene", "position", "hgvs", "family_id")) or "search" in request.args
         rows, label, error = [], "", ""
@@ -137,7 +138,7 @@ def create_app(test_config=None):
             except ValueError as exc:
                 error = str(exc)
         return render_template(
-            "index.html", criteria=criteria, attempted=attempted, rows=rows, label=label, error=error,
+            "home.html", criteria=criteria, attempted=attempted, rows=rows, label=label, error=error,
         )
 
     @app.get("/families/<int:family_id>")
@@ -170,9 +171,17 @@ def create_app(test_config=None):
             genes=genes, max_count=max_count,
         )
 
+    # Public links use the full HGVS name. Old bookmarks resolve through the database ID.
     @app.get("/variants/<int:variant_id>")
-    def variant_detail(variant_id):
+    def legacy_variant_detail(variant_id):
         variant = database.variant_record(variant_id)
+        if variant is None:
+            abort(404)
+        return redirect(url_for("variant_detail", hgvs=variant["variant_hgvs"]), code=308)
+
+    @app.get("/variants/<path:hgvs>")
+    def variant_detail(hgvs):
+        variant = database.variant_record_by_hgvs(hgvs)
         if variant is None:
             abort(404)
         top = database.top_variants(variant["gene_symbol"])
@@ -209,6 +218,14 @@ def create_app(test_config=None):
                 if row.get(key) is not None:
                     row[key] = row[key].isoformat()
         return jsonify(query=label, count=len(rows), results=rows)
+
+    @app.get("/api/v1/variants/<path:hgvs>")
+    def api_variant(hgvs):
+        # Use the same exact HGVS lookup as the variant page.
+        variant = database.variant_record_by_hgvs(hgvs)
+        if variant is None:
+            return jsonify(error="No variant matches that HGVS name."), 404
+        return jsonify(variant=variant)
 
     @app.get("/help")
     def help_page():
@@ -264,8 +281,8 @@ def create_app(test_config=None):
         """Read the database counts using the configured MySQL connection."""
         try:
             counts = database.overview_counts()
-            database.read_rows("SELECT family_id, analysis_type FROM v_family_tests LIMIT 1")
-            database.read_rows("SELECT ensembl_variant_id FROM v_variant_findings LIMIT 1")
+            database.read_rows("SELECT family_id, analysis_type, index_analysis_id FROM analyses LIMIT 1")
+            database.read_rows("SELECT ensembl_variant_id FROM variants LIMIT 1")
         except MySQLError as exc:
             raise click.ClickException(f"MySQL error {exc.errno}: {exc.msg}") from exc
         click.echo(", ".join(f"{counts[key]} {key}" for key in ("patients", "families", "variants", "panels")))
