@@ -1,12 +1,11 @@
 # MolGen Mutation Search Tool
 
-MolGen is a local Flask app for the fictional MySQL database Molecular_Genetics. Each demo family has one initial NGS panel. Tested relatives have targeted Sanger analyses against the known family variant.
+MolGen is a local Flask app for the fictional MySQL database `molecular_genetics`. Each demo family has one initial NGS panel. Tested relatives have targeted Sanger analyses against the known family variant.
 
 ## Update an existing MolGen installation
 
-1. In MySQL Workbench, enable **Query → Stop Script Execution On Errors** and run `database/04_create_molecular_genetics.sql` once. It creates the v3 tables and fictional demo data in a separate schema. MolGen runs joins and aggregations from database.py.
-2. Give your existing app account read access to Molecular_Genetics. For the suggested read-only account, run `GRANT SELECT ON Molecular_Genetics.* TO 'molgen_app'@'127.0.0.1';` in Workbench using your administrator connection.
-3. In your existing `.env`, change `DB_NAME` to `Molecular_Genetics` and save. Keep your existing MySQL and website credentials. Restart Flask and run the database check shown below.
+1. If `molecular_genetics` is absent on your MySQL server, import the dump as described in step 3. If you already have the current demo database, skip the import.
+2. Give your existing app account read access to `molecular_genetics` using the `GRANT SELECT` statement in step 3. Set `DB_NAME=molecular_genetics` in your existing `.env` and keep your own credentials. Run the database check and restart Flask.
 
 ## Set up on Windows in VS Code
 
@@ -26,18 +25,20 @@ Copy-Item .env.example .env
 
 Run the copy command on your first setup. The examples call the virtual environment's Python directly, so PowerShell activation is optional. In VS Code, **Python: Select Interpreter** lets you select `.venv\Scripts\python.exe`.
 
-### 3. Connect to your existing demo database
+### 3. Import the demo database and configure MySQL access
 
-Run `database/04_create_molecular_genetics.sql` in Workbench with **Query → Stop Script Execution On Errors** enabled. Run this once on a server where the Molecular_Genetics schema is absent.
+Open [`database/Molecular_Genetics_dump.sql`](database/Molecular_Genetics_dump.sql) in MySQL Workbench using an administrator connection. The dump creates `molecular_genetics` and loads the structure and fictional rows for all 14 tables.
+
+Import on a MySQL server where `molecular_genetics` is absent. The dump contains `DROP TABLE IF EXISTS` statements that can replace tables in an existing schema. In Workbench, enable **Query → Stop Script Execution On Errors**, then click the first lightning bolt with no text selected to run the entire script.
 
 The app uses read-only SQL. To give it a separate local reader, run the following in Workbench as an administrator. Choose your own MySQL password before running it.
 
 ```sql
 CREATE USER 'molgen_app'@'127.0.0.1' IDENTIFIED BY 'replace-this-with-your-own-password';
-GRANT SELECT ON Molecular_Genetics.* TO 'molgen_app'@'127.0.0.1';
+GRANT SELECT ON molecular_genetics.* TO 'molgen_app'@'127.0.0.1';
 ```
 
-Open `.env` and set `DB_USER` and `DB_PASSWORD` to the MySQL account details. Use quotes around the value if your password contains spaces or `#`. The defaults use `127.0.0.1:3306` and `Molecular_Genetics`.
+Open `.env` and set `DB_USER` and `DB_PASSWORD` to the MySQL account details. Use quotes around the value if your password contains spaces or `#`. Set `DB_NAME=molecular_genetics` to match the dump. The connection defaults to `127.0.0.1:3306`.
 
 ```powershell
 .\.venv\Scripts\python.exe -m flask --app app check-db
@@ -52,7 +53,7 @@ The supplied dataset reports 243 patients, 55 families, 39 variants, and 6 panel
 .\.venv\Scripts\python.exe -m flask --app app run --host 127.0.0.1 --port 5000
 ```
 
-The first command prompts for a **site password** and stores a password hash and a session key in `.env`. The website and MySQL passwords are separate. The supplied `.gitignore` excludes local configuration and the Python environment.
+The first command prompts for a **site password** and stores a password hash and a session key in `.env`. The website and MySQL passwords are separate. Each person running MolGen creates their own `.env` from `.env.example`. Keep `.env` private. Git ignores it.
 
 Open [http://127.0.0.1:5000](http://127.0.0.1:5000) and sign in with the site password. Press **Ctrl+C** in the terminal when you're done. If port 5000 is in use, use `--port 5001` and open port 5001 in the browser.
 
@@ -77,7 +78,7 @@ The home route shows the empty form at `/`. Submitting the BRCA1 form with codin
 ## Follow the code
 
 - `app.py` connects URLs to page functions and handles login, sessions, API responses, and downloads.
-- `database.py` opens the database connection and holds the parameterized MySQL queries. The website reads the views supplied with the demo schema.
+- `database.py` opens the database connection and holds the parameterized MySQL queries. The queries join and aggregate data directly from the demo tables.
 - `search.py` validates the search fields and derives numeric coding positions from the HGVS text. It sorts and filters the rows for both the HTML results and the API.
 - `templates/` contains the Jinja HTML. The templates render the rows supplied by Flask and share the result table across pages.
 - `static/style.css` handles layout and styling. `static/site.js` handles the column menus, results export, and browser sign-out when the server's idle timeout expires.
